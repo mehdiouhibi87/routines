@@ -47,12 +47,24 @@ const DEPARTEMENTS = [
 //  MOTS-CLÉS DE RECHERCHE
 // ═══════════════════════════════════════════════
 const MOTS_CLES = [
+  // Restauration
   'directeur opérations restauration',
   'directeur multi-sites restauration',
   'directeur exploitation restauration',
   'directeur régional restauration',
   'directeur d\'exploitation hôtellerie',
   'responsable opérations restauration',
+  'directeur de secteur restauration',
+  'directeur de zone restauration',
+  // Restauration collective (Sodexo / Elior / Compass)
+  'directeur restauration collective',
+  'directeur de site restauration collective',
+  // Transposable hors restauration
+  'directeur régional multi-sites',
+  'directeur des opérations multi-sites',
+  'directeur exploitation multi-sites',
+  'directeur régional retail',
+  'directeur régional services',
 ];
 
 // ═══════════════════════════════════════════════
