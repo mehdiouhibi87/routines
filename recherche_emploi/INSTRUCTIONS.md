@@ -24,6 +24,10 @@
 4. Ajouter l'API : **Offres d'emploi v2**
 5. Copier le `CLIENT_ID` et le `CLIENT_SECRET`
 
+### Étape 1bis — Clés API déjà obtenues ?
+
+> Si vous avez déjà vos clés, passez directement à l'étape 2.
+
 ### Étape 2 — Configurer le Google Sheet
 
 1. Ouvrir un **nouveau Google Sheet**
@@ -47,6 +51,12 @@ Le sheet se remplira automatiquement avec :
 - Extrait de la description
 
 **18 départements couverts :** Finistère, Côtes-d'Armor, Morbihan, Ille-et-Vilaine, Loire-Atlantique, Vendée, Maine-et-Loire, Sarthe, Mayenne, Deux-Sèvres, Vienne, Charente-Maritime, Charente, Haute-Vienne, Corrèze, Dordogne, Lot-et-Garonne, Gironde
+
+**13 critères de recherche :** restauration (6) + retail/commerce (3) + services/santé (3) + hôtellerie (1)
+
+### Étape optionnelle — Relance automatique hebdomadaire
+
+Après la 1ère exécution, utilisez le menu **🔍 Recherche Emploi → Activer relance hebdo** pour que le sheet se mette à jour automatiquement chaque lundi matin à 8h00.
 
 ---
 

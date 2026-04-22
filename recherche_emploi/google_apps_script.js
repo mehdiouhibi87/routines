@@ -47,12 +47,21 @@ const DEPARTEMENTS = [
 //  MOTS-CLÉS DE RECHERCHE
 // ═══════════════════════════════════════════════
 const MOTS_CLES = [
+  // Restauration (cœur de cible)
   'directeur opérations restauration',
   'directeur multi-sites restauration',
   'directeur exploitation restauration',
   'directeur régional restauration',
   'directeur d\'exploitation hôtellerie',
   'responsable opérations restauration',
+  // Profil transposable — retail / commerce
+  'directeur multi-sites retail',
+  'directeur opérations commerce',
+  'directeur régional réseau',
+  // Profil transposable — services / santé / loisirs
+  'directeur opérations services',
+  'directeur exploitation multi-sites',
+  'directeur régional services à la personne',
 ];
 
 // ═══════════════════════════════════════════════
@@ -210,5 +219,29 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('🔍 Recherche Emploi')
     .addItem('Lancer la recherche', 'searchJobs')
+    .addItem('⏰ Activer relance hebdo (lundi 8h)', 'setWeeklyTrigger')
+    .addItem('🗑️ Supprimer la relance auto', 'deleteAllTriggers')
     .addToUi();
+}
+
+// ═══════════════════════════════════════════════
+//  AUTOMATISATION — RELANCE HEBDOMADAIRE
+// ═══════════════════════════════════════════════
+
+/**
+ * Active une relance automatique chaque lundi matin à 8h.
+ * À exécuter une seule fois via le menu ou manuellement.
+ */
+function setWeeklyTrigger() {
+  deleteAllTriggers();
+  ScriptApp.newTrigger('searchJobs')
+    .timeBased()
+    .onWeekDay(ScriptApp.WeekDay.MONDAY)
+    .atHour(8)
+    .create();
+  SpreadsheetApp.getUi().alert('✅ Relance automatique activée !\nLe sheet sera mis à jour chaque lundi à 8h00.');
+}
+
+function deleteAllTriggers() {
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
 }
