@@ -52,7 +52,12 @@ Le sheet se remplira automatiquement avec :
 
 ## Option 2 — Importation CSV immédiate
 
-Le fichier `offres_trouvees_manuellement.csv` contient les offres trouvées lors de la recherche initiale.
+Le fichier `offres_trouvees_manuellement.csv` contient **16 leads** collectés manuellement (mis à jour avril 2026).
+
+Leads **PRIORITAIRES** à contacter en premier :
+- **FERRÉ HOTELS** — Directeur des Opérations Multi-sites — Rennes / Ouest (100+ hôtels, 10 établissements sous responsabilité) → [adzuna.fr](https://www.adzuna.fr/details/5670464466)
+- **Breizh Café** — Directeur de Restaurant CDI — Bordeaux (ouverture mai 2026) → [site recruteur](https://nousrejoindre.breizhcafe.com/jobs/7118872-directeur-de-restaurant-h-f-cdi)
+- **Ansamble (Elior)** — 695 offres CDI actives dont direction multi-sites → [elior.fr](https://www.elior.fr/rejoignez-nous/offres-emploi)
 
 1. Ouvrir Google Sheets
 2. **Fichier** → **Importer** → `offres_trouvees_manuellement.csv`

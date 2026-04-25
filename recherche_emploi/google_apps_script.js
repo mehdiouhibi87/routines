@@ -53,7 +53,19 @@ const MOTS_CLES = [
   'directeur régional restauration',
   'directeur d\'exploitation hôtellerie',
   'responsable opérations restauration',
+  'directeur de restaurant',
+  'directeur restauration collective',
+  'responsable secteur restauration collective',
+  'directeur multi-établissements',
 ];
+
+// ═══════════════════════════════════════════════
+//  CODES ROME (optionnel — affine la recherche)
+//  G1404 = Conception et mise en oeuvre politique culinaire
+//  G1402 = Management d'hôtel-restaurant
+//  N1301 = Direction d'établissement d'hébergement
+// ═══════════════════════════════════════════════
+const CODES_ROME = ['G1404', 'G1402', 'N1301'];
 
 // ═══════════════════════════════════════════════
 //  FONCTIONS PRINCIPALES
@@ -80,10 +92,12 @@ function getToken() {
   return data.access_token;
 }
 
-function searchForDept(token, dept, motsCles) {
-  const url =
-    `https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search` +
-    `?departement=${dept}&motsCles=${encodeURIComponent(motsCles)}&range=0-149`;
+function searchForDept(token, dept, motsCles, codeRome) {
+  let qs = `departement=${dept}&range=0-149`;
+  if (motsCles) qs += `&motsCles=${encodeURIComponent(motsCles)}`;
+  if (codeRome) qs += `&codeROME=${codeRome}`;
+
+  const url = `https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search?${qs}`;
 
   const response = UrlFetchApp.fetch(url, {
     method:  'get',
@@ -136,35 +150,66 @@ function searchJobs() {
   SpreadsheetApp.getActive().toast('🔍 Recherche en cours... patience', 'Recherche emploi', -1);
 
   for (const dept of DEPARTEMENTS) {
+    // Recherche par mots-clés
     for (const terme of MOTS_CLES) {
-      const jobs = searchForDept(token, dept.code, terme);
+      const jobs = searchForDept(token, dept.code, terme, null);
       for (const job of jobs) {
         if (seenIds.has(job.id)) continue;
         seenIds.add(job.id);
 
-        const lieu      = job.lieuTravail       || {};
-        const entreprise = job.entreprise       || {};
-        const salaire   = job.salaire           || {};
-        const origine   = job.origineOffre      || {};
-        const region    = dept.nom;
-        const url       = origine.urlOrigine ||
+        const lieu       = job.lieuTravail   || {};
+        const entreprise = job.entreprise    || {};
+        const salaire    = job.salaire       || {};
+        const origine    = job.origineOffre  || {};
+        const region     = dept.nom;
+        const url        = origine.urlOrigine ||
           `https://candidat.francetravail.fr/offres/recherche/detail/${job.id}`;
         const description = (job.description || '').replace(/\n/g, ' ').substring(0, 300);
 
-        const row = [
-          job.intitule                         || '',
-          entreprise.nom                       || 'Non communiqué',
-          lieu.libelle                         || '',
+        allJobs.push([
+          job.intitule                     || '',
+          entreprise.nom                   || 'Non communiqué',
+          lieu.libelle                     || '',
           region,
-          job.typeContratLibelle               || job.typeContrat || '',
-          salaire.de                           || '',
-          salaire.jusqua                       || '',
+          job.typeContratLibelle           || job.typeContrat || '',
+          salaire.de                       || '',
+          salaire.jusqua                   || '',
           (job.dateCreation || '').substring(0, 10),
           url,
           description + (description.length >= 300 ? '...' : ''),
-        ];
+        ]);
+      }
+      Utilities.sleep(150);
+    }
 
-        allJobs.push(row);
+    // Recherche par code ROME (sans mots-clés pour couvrir plus large)
+    for (const rome of CODES_ROME) {
+      const jobs = searchForDept(token, dept.code, null, rome);
+      for (const job of jobs) {
+        if (seenIds.has(job.id)) continue;
+        seenIds.add(job.id);
+
+        const lieu       = job.lieuTravail   || {};
+        const entreprise = job.entreprise    || {};
+        const salaire    = job.salaire       || {};
+        const origine    = job.origineOffre  || {};
+        const region     = dept.nom;
+        const url        = origine.urlOrigine ||
+          `https://candidat.francetravail.fr/offres/recherche/detail/${job.id}`;
+        const description = (job.description || '').replace(/\n/g, ' ').substring(0, 300);
+
+        allJobs.push([
+          job.intitule                     || '',
+          entreprise.nom                   || 'Non communiqué',
+          lieu.libelle                     || '',
+          region,
+          job.typeContratLibelle           || job.typeContrat || '',
+          salaire.de                       || '',
+          salaire.jusqua                   || '',
+          (job.dateCreation || '').substring(0, 10),
+          url,
+          description + (description.length >= 300 ? '...' : ''),
+        ]);
       }
       Utilities.sleep(150);
     }
