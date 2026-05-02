@@ -44,19 +44,38 @@ const DEPARTEMENTS = [
 ];
 
 // ═══════════════════════════════════════════════
-//  MOTS-CLÉS DE RECHERCHE
+//  MOTS-CLÉS — RESTAURATION (onglet principal)
 // ═══════════════════════════════════════════════
-const MOTS_CLES = [
+const MOTS_CLES_RESTAURATION = [
   'directeur opérations restauration',
   'directeur multi-sites restauration',
   'directeur exploitation restauration',
   'directeur régional restauration',
-  'directeur d\'exploitation hôtellerie',
+  'directeur réseau restauration',
+  'directeur de restaurant multi-sites',
+  'directeur d\'enseignes restauration',
+  'directeur hôtellerie restauration',
+  'chef de secteur restauration',
   'responsable opérations restauration',
 ];
 
 // ═══════════════════════════════════════════════
-//  FONCTIONS PRINCIPALES
+//  MOTS-CLÉS — PROFIL TRANSPOSABLE (2ème onglet)
+// ═══════════════════════════════════════════════
+const MOTS_CLES_TRANSPOSABLE = [
+  'directeur régional retail',
+  'directeur multi-sites commerce',
+  'directeur opérations hôtellerie',
+  'directeur exploitation services',
+  'directeur régional distribution',
+  'directeur multi-sites santé beauté',
+  'directeur opérations tourisme',
+  'directeur réseau franchise',
+  'directeur régional services à la personne',
+];
+
+// ═══════════════════════════════════════════════
+//  FONCTIONS UTILITAIRES
 // ═══════════════════════════════════════════════
 
 function getToken() {
@@ -97,14 +116,12 @@ function searchForDept(token, dept, motsCles) {
   return [];
 }
 
-function searchJobs() {
-  const ss    = SpreadsheetApp.getActiveSpreadsheet();
-  let   sheet = ss.getSheetByName('Offres Emploi');
-  if (!sheet) sheet = ss.insertSheet('Offres Emploi');
+function buildSheet(ss, sheetName, token, motsCles, labelCouleur) {
+  let sheet = ss.getSheetByName(sheetName);
+  if (!sheet) sheet = ss.insertSheet(sheetName);
   sheet.clearContents();
   sheet.clearFormats();
 
-  // En-têtes
   const HEADERS = [
     '📌 Titre du poste', '🏢 Entreprise', '📍 Ville', '🗺️ Région',
     '📄 Contrat', '💶 Salaire Min', '💶 Salaire Max',
@@ -114,12 +131,105 @@ function searchJobs() {
   const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
   headerRange.setValues([HEADERS]);
   headerRange.setFontWeight('bold');
-  headerRange.setBackground('#1A73E8');
+  headerRange.setBackground(labelCouleur);
   headerRange.setFontColor('#FFFFFF');
   headerRange.setFontSize(11);
-
-  // Gel de la ligne d'en-tête
   sheet.setFrozenRows(1);
+
+  const allJobs = [];
+  const seenIds = new Set();
+
+  for (const dept of DEPARTEMENTS) {
+    for (const terme of motsCles) {
+      const jobs = searchForDept(token, dept.code, terme);
+      for (const job of jobs) {
+        if (seenIds.has(job.id)) continue;
+        seenIds.add(job.id);
+
+        const lieu       = job.lieuTravail   || {};
+        const entreprise = job.entreprise    || {};
+        const salaire    = job.salaire       || {};
+        const origine    = job.origineOffre  || {};
+        const url        = origine.urlOrigine ||
+          `https://candidat.francetravail.fr/offres/recherche/detail/${job.id}`;
+        const description = (job.description || '').replace(/\n/g, ' ').substring(0, 300);
+
+        allJobs.push([
+          job.intitule                         || '',
+          entreprise.nom                       || 'Non communiqué',
+          lieu.libelle                         || '',
+          dept.nom,
+          job.typeContratLibelle               || job.typeContrat || '',
+          salaire.de                           || '',
+          salaire.jusqua                       || '',
+          (job.dateCreation || '').substring(0, 10),
+          url,
+          description + (description.length >= 300 ? '...' : ''),
+        ]);
+      }
+      Utilities.sleep(150);
+    }
+  }
+
+  if (allJobs.length > 0) {
+    sheet.getRange(2, 1, allJobs.length, HEADERS.length).setValues(allJobs);
+
+    for (let i = 0; i < allJobs.length; i++) {
+      const urlCell = sheet.getRange(i + 2, 9);
+      const jobUrl  = allJobs[i][8];
+      if (jobUrl) urlCell.setFormula(`=HYPERLINK("${jobUrl}","Voir l'offre")`);
+      sheet.getRange(i + 2, 1, 1, HEADERS.length)
+           .setBackground(i % 2 === 0 ? '#F8F9FA' : '#FFFFFF');
+    }
+  }
+
+  sheet.getRange(1, 1, sheet.getLastRow() || 1, HEADERS.length).createFilter();
+  for (let c = 1; c <= HEADERS.length; c++) sheet.autoResizeColumn(c);
+  sheet.setColumnWidth(10, 400);
+
+  return allJobs.length;
+}
+
+function updateTimestamp(ss, countRestau, countTranspo) {
+  let infoSheet = ss.getSheetByName('ℹ️ Infos');
+  if (!infoSheet) infoSheet = ss.insertSheet('ℹ️ Infos');
+  infoSheet.clearContents();
+
+  const now = new Date();
+  const dateStr = Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
+
+  const data = [
+    ['🔍 Dernière mise à jour', dateStr],
+    ['📊 Offres restauration trouvées', countRestau],
+    ['📊 Offres profil transposable trouvées', countTranspo],
+    ['🗺️ Zone couverte', 'Brest → Bordeaux (18 départements)'],
+    ['', ''],
+    ['💡 Sites à consulter manuellement', ''],
+    ['LinkedIn Nantes', 'https://fr.linkedin.com/jobs/directeur-de-restaurant-emplois-nantes'],
+    ['Hellowork Bretagne', 'https://www.hellowork.com/fr-fr/emploi/metier_directeur-de-restaurant.html'],
+    ['Indeed Aquitaine', 'https://fr.indeed.com/Aquitaine-Emplois-Directeur-De-Restaurant'],
+    ['APEC cadres', 'https://www.apec.fr/candidat/recherche-emploi.html/emploi?motsCles=DIRECTEUR+DES+OPERATIONS+Activit%C3%A9+de+Restauration'],
+    ['Elior Careers', 'https://www.eliorgroup.com/fr/carriere/offres-d-emploi/directeur-de-restaurant-multi-sites-hf'],
+    ['KFC Carrières', 'https://kfcrecrute.postule.fr/'],
+    ["L'Hôtellerie-Restauration", 'https://www.lhotellerie-restauration.fr/emplois/direction'],
+    ['Macarons Recrutement (CHR)', 'https://www.macarons-recrutement.com'],
+    ['RESO 44 Nantes', 'https://resofrance.fr/reso-44-recrutement-hotellerie-restauration-nantes/'],
+    ['RESO 35 Rennes', 'https://resofrance.fr/reso-35-rennes-recrutement-hotellerie-restauration/'],
+    ['OuestJob Brest', 'https://www.ouestjob.com/brest-29200-emplois-directeur-d-exploitation.html'],
+  ];
+
+  infoSheet.getRange(1, 1, data.length, 2).setValues(data);
+  infoSheet.getRange(1, 1, 1, 2).setFontWeight('bold').setBackground('#34A853').setFontColor('#FFFFFF');
+  infoSheet.autoResizeColumn(1);
+  infoSheet.autoResizeColumn(2);
+}
+
+// ═══════════════════════════════════════════════
+//  FONCTION PRINCIPALE
+// ═══════════════════════════════════════════════
+
+function searchJobs() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
 
   let token;
   try {
@@ -129,86 +239,30 @@ function searchJobs() {
     return;
   }
 
-  const allJobs  = [];
-  const seenIds  = new Set();
-  let   rowIndex = 2;
+  SpreadsheetApp.getActive().toast('🔍 Recherche restauration en cours...', 'Recherche emploi', -1);
+  const countRestau = buildSheet(ss, '🍽️ Restauration', token, MOTS_CLES_RESTAURATION, '#1A73E8');
 
-  SpreadsheetApp.getActive().toast('🔍 Recherche en cours... patience', 'Recherche emploi', -1);
+  SpreadsheetApp.getActive().toast('🔄 Recherche profils transposables...', 'Recherche emploi', -1);
+  const countTranspo = buildSheet(ss, '🔀 Profil Transposable', token, MOTS_CLES_TRANSPOSABLE, '#E67E22');
 
-  for (const dept of DEPARTEMENTS) {
-    for (const terme of MOTS_CLES) {
-      const jobs = searchForDept(token, dept.code, terme);
-      for (const job of jobs) {
-        if (seenIds.has(job.id)) continue;
-        seenIds.add(job.id);
+  updateTimestamp(ss, countRestau, countTranspo);
 
-        const lieu      = job.lieuTravail       || {};
-        const entreprise = job.entreprise       || {};
-        const salaire   = job.salaire           || {};
-        const origine   = job.origineOffre      || {};
-        const region    = dept.nom;
-        const url       = origine.urlOrigine ||
-          `https://candidat.francetravail.fr/offres/recherche/detail/${job.id}`;
-        const description = (job.description || '').replace(/\n/g, ' ').substring(0, 300);
-
-        const row = [
-          job.intitule                         || '',
-          entreprise.nom                       || 'Non communiqué',
-          lieu.libelle                         || '',
-          region,
-          job.typeContratLibelle               || job.typeContrat || '',
-          salaire.de                           || '',
-          salaire.jusqua                       || '',
-          (job.dateCreation || '').substring(0, 10),
-          url,
-          description + (description.length >= 300 ? '...' : ''),
-        ];
-
-        allJobs.push(row);
-      }
-      Utilities.sleep(150);
-    }
-  }
-
-  if (allJobs.length > 0) {
-    sheet.getRange(2, 1, allJobs.length, HEADERS.length).setValues(allJobs);
-
-    // Lien cliquable sur la colonne URL
-    for (let i = 0; i < allJobs.length; i++) {
-      const urlCell = sheet.getRange(i + 2, 9);
-      const jobUrl  = allJobs[i][8];
-      if (jobUrl) {
-        urlCell.setFormula(`=HYPERLINK("${jobUrl}","Voir l'offre")`);
-      }
-    }
-
-    // Couleurs alternées
-    for (let i = 0; i < allJobs.length; i++) {
-      const bg = i % 2 === 0 ? '#F8F9FA' : '#FFFFFF';
-      sheet.getRange(i + 2, 1, 1, HEADERS.length).setBackground(bg);
-    }
-  }
-
-  // Filtre + redimensionnement
-  sheet.getRange(1, 1, sheet.getLastRow(), HEADERS.length).createFilter();
-  for (let c = 1; c <= HEADERS.length; c++) sheet.autoResizeColumn(c);
-  sheet.setColumnWidth(10, 400); // Description plus large
-
-  SpreadsheetApp.getActive().toast(`✅ Terminé ! ${allJobs.length} offres trouvées.`, 'Recherche emploi', 10);
+  SpreadsheetApp.getActive().toast(`✅ Terminé ! ${countRestau + countTranspo} offres trouvées.`, 'Recherche emploi', 10);
   SpreadsheetApp.getUi().alert(
     `✅ Recherche terminée !\n\n` +
-    `📊 ${allJobs.length} offres trouvées\n` +
-    `🗺️ Zones : Brest → Bordeaux (${DEPARTEMENTS.length} départements)\n` +
-    `🔍 ${MOTS_CLES.length} critères de recherche utilisés`
+    `🍽️  Restauration : ${countRestau} offres\n` +
+    `🔀 Transposable  : ${countTranspo} offres\n` +
+    `🗺️  Zone : Brest → Bordeaux (${DEPARTEMENTS.length} départements)\n\n` +
+    `Consultez aussi l'onglet "ℹ️ Infos" pour les liens manuels.`
   );
 }
 
 // ═══════════════════════════════════════════════
-//  MENU PERSONNALISÉ (optionnel)
+//  MENU PERSONNALISÉ
 // ═══════════════════════════════════════════════
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('🔍 Recherche Emploi')
-    .addItem('Lancer la recherche', 'searchJobs')
+    .addItem('🚀 Lancer la recherche complète', 'searchJobs')
     .addToUi();
 }
