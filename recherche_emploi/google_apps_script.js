@@ -1,16 +1,18 @@
 /**
- * RECHERCHE EMPLOI - Directeur des Opérations / Multi-sites - Restauration
- * Zones: Brest → Bordeaux (Bretagne, Pays de la Loire, Nouvelle-Aquitaine)
+ * RECHERCHE EMPLOI - Directeur des Opérations / Multi-sites
+ * Zones: Brest → Bordeaux (18 départements, Bretagne + PDL + Nouvelle-Aquitaine)
  *
  * INSTALLATION (5 min) :
  * 1. Créer un nouveau Google Sheet
- * 2. Extensions > Apps Script
- * 3. Coller ce code (remplacer le contenu existant)
- * 4. Obtenir des identifiants API France Travail (gratuit) :
+ * 2. Extensions > Apps Script → coller ce code (remplacer tout)
+ * 3. Obtenir des identifiants API France Travail (gratuit) :
  *    → https://francetravail.io/data/api → "Offres d'emploi v2"
  *    → Créer une application → copier CLIENT_ID et CLIENT_SECRET ci-dessous
- * 5. Cliquer sur ▶ Exécuter > searchJobs
- * 6. Autoriser les permissions requises
+ * 4. ▶ Exécuter > searchJobs
+ * 5. Autoriser les permissions (1 seule fois)
+ *
+ * AUTOMATISATION HEBDOMADAIRE :
+ * 6. ▶ Exécuter > setupWeeklyTrigger  (lance la recherche chaque lundi matin)
  */
 
 // ═══════════════════════════════════════════════
@@ -44,21 +46,33 @@ const DEPARTEMENTS = [
 ];
 
 // ═══════════════════════════════════════════════
-//  MOTS-CLÉS DE RECHERCHE
+//  MOTS-CLÉS — Restauration + domaines transposables
 // ═══════════════════════════════════════════════
 const MOTS_CLES = [
+  // Restauration (cœur de cible)
   'directeur opérations restauration',
   'directeur multi-sites restauration',
   'directeur exploitation restauration',
   'directeur régional restauration',
-  'directeur d\'exploitation hôtellerie',
+  'directeur hôtellerie restauration',
   'responsable opérations restauration',
+  'animateur réseau restauration',
+  // Hôtellerie & tourisme (transposable)
+  'directeur exploitation hôtellerie',
+  'directeur opérations hôtels',
+  'directeur régional hôtellerie',
+  // Retail / grande distribution (transposable)
+  'directeur régional commerce',
+  'directeur opérations réseau',
+  'directeur multi-sites commerce',
+  // Services / fitness / beauté (transposable)
+  'directeur opérations services',
+  'directeur réseau franchises',
 ];
 
 // ═══════════════════════════════════════════════
-//  FONCTIONS PRINCIPALES
+//  AUTHENTIFICATION FRANCE TRAVAIL
 // ═══════════════════════════════════════════════
-
 function getToken() {
   const url = 'https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire';
   const response = UrlFetchApp.fetch(url, {
@@ -75,40 +89,70 @@ function getToken() {
 
   const data = JSON.parse(response.getContentText());
   if (!data.access_token) {
-    throw new Error('Token invalide. Vérifiez CLIENT_ID et CLIENT_SECRET.');
+    throw new Error('Token invalide. Vérifiez CLIENT_ID et CLIENT_SECRET sur francetravail.io');
   }
   return data.access_token;
 }
 
-function searchForDept(token, dept, motsCles) {
+// ═══════════════════════════════════════════════
+//  RECHERCHE PAR DÉPARTEMENT + MOT-CLÉ
+// ═══════════════════════════════════════════════
+function searchForDept(token, dept, motsCles, retries) {
+  if (retries === undefined) retries = 3;
   const url =
-    `https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search` +
-    `?departement=${dept}&motsCles=${encodeURIComponent(motsCles)}&range=0-149`;
+    'https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search' +
+    '?departement=' + dept +
+    '&motsCles=' + encodeURIComponent(motsCles) +
+    '&range=0-149';
 
-  const response = UrlFetchApp.fetch(url, {
-    method:  'get',
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    muteHttpExceptions: true,
-  });
+  for (let attempt = 0; attempt < retries; attempt++) {
+    const response = UrlFetchApp.fetch(url, {
+      method:  'get',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      muteHttpExceptions: true,
+    });
 
-  if (response.getResponseCode() === 200) {
-    return JSON.parse(response.getContentText()).resultats || [];
+    const code = response.getResponseCode();
+    if (code === 200) {
+      const parsed = JSON.parse(response.getContentText());
+      return parsed.resultats || [];
+    }
+    if (code === 429) {
+      // Rate limit — attendre avant de réessayer
+      Utilities.sleep(2000 * (attempt + 1));
+      continue;
+    }
+    if (code === 401) {
+      throw new Error('Token expiré ou invalide (401).');
+    }
+    // Autre erreur non critique — on continue
+    return [];
   }
   return [];
 }
 
+// ═══════════════════════════════════════════════
+//  FONCTION PRINCIPALE
+// ═══════════════════════════════════════════════
 function searchJobs() {
   const ss    = SpreadsheetApp.getActiveSpreadsheet();
   let   sheet = ss.getSheetByName('Offres Emploi');
   if (!sheet) sheet = ss.insertSheet('Offres Emploi');
+
+  // Archiver l'ancienne feuille si elle contient des données
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    const archiveName = 'Archivé ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy');
+    sheet.copyTo(ss).setName(archiveName);
+  }
   sheet.clearContents();
   sheet.clearFormats();
 
   // En-têtes
   const HEADERS = [
-    '📌 Titre du poste', '🏢 Entreprise', '📍 Ville', '🗺️ Région',
-    '📄 Contrat', '💶 Salaire Min', '💶 Salaire Max',
-    '📅 Publié le', '🔗 URL Offre', '📝 Description (extrait)',
+    'Titre du poste', 'Entreprise', 'Ville', 'Département',
+    'Contrat', 'Salaire Min (€)', 'Salaire Max (€)',
+    'Publié le', 'Voir l\'offre', 'Description (extrait)',
   ];
 
   const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
@@ -117,98 +161,120 @@ function searchJobs() {
   headerRange.setBackground('#1A73E8');
   headerRange.setFontColor('#FFFFFF');
   headerRange.setFontSize(11);
-
-  // Gel de la ligne d'en-tête
   sheet.setFrozenRows(1);
 
   let token;
   try {
     token = getToken();
   } catch (e) {
-    SpreadsheetApp.getUi().alert('❌ Erreur d\'authentification : ' + e.message);
+    SpreadsheetApp.getUi().alert('Erreur authentification : ' + e.message);
     return;
   }
 
-  const allJobs  = [];
-  const seenIds  = new Set();
-  let   rowIndex = 2;
+  const allJobs = [];
+  const seenIds = new Set();
 
-  SpreadsheetApp.getActive().toast('🔍 Recherche en cours... patience', 'Recherche emploi', -1);
+  SpreadsheetApp.getActive().toast('Recherche en cours... (' + DEPARTEMENTS.length + ' départements x ' + MOTS_CLES.length + ' termes)', 'Recherche emploi', -1);
 
   for (const dept of DEPARTEMENTS) {
     for (const terme of MOTS_CLES) {
-      const jobs = searchForDept(token, dept.code, terme);
+      let jobs;
+      try {
+        jobs = searchForDept(token, dept.code, terme);
+      } catch (e) {
+        Logger.log('Erreur dept ' + dept.code + ' / "' + terme + '" : ' + e.message);
+        continue;
+      }
+
       for (const job of jobs) {
         if (seenIds.has(job.id)) continue;
         seenIds.add(job.id);
 
-        const lieu      = job.lieuTravail       || {};
-        const entreprise = job.entreprise       || {};
-        const salaire   = job.salaire           || {};
-        const origine   = job.origineOffre      || {};
-        const region    = dept.nom;
-        const url       = origine.urlOrigine ||
-          `https://candidat.francetravail.fr/offres/recherche/detail/${job.id}`;
-        const description = (job.description || '').replace(/\n/g, ' ').substring(0, 300);
+        const lieu       = job.lieuTravail   || {};
+        const entreprise = job.entreprise    || {};
+        const salaire    = job.salaire       || {};
+        const origine    = job.origineOffre  || {};
+        const url        = origine.urlOrigine ||
+          'https://candidat.francetravail.fr/offres/recherche/detail/' + job.id;
+        const description = (job.description || '').replace(/\n/g, ' ').substring(0, 350);
 
-        const row = [
-          job.intitule                         || '',
-          entreprise.nom                       || 'Non communiqué',
-          lieu.libelle                         || '',
-          region,
-          job.typeContratLibelle               || job.typeContrat || '',
-          salaire.de                           || '',
-          salaire.jusqua                       || '',
+        allJobs.push([
+          job.intitule                            || '',
+          entreprise.nom                          || 'Non communiqué',
+          lieu.libelle                            || '',
+          dept.nom,
+          job.typeContratLibelle || job.typeContrat || '',
+          salaire.de                              || '',
+          salaire.jusqua                          || '',
           (job.dateCreation || '').substring(0, 10),
           url,
-          description + (description.length >= 300 ? '...' : ''),
-        ];
-
-        allJobs.push(row);
+          description + (description.length >= 350 ? '...' : ''),
+        ]);
       }
-      Utilities.sleep(150);
+      Utilities.sleep(200);
     }
   }
 
   if (allJobs.length > 0) {
     sheet.getRange(2, 1, allJobs.length, HEADERS.length).setValues(allJobs);
 
-    // Lien cliquable sur la colonne URL
     for (let i = 0; i < allJobs.length; i++) {
-      const urlCell = sheet.getRange(i + 2, 9);
-      const jobUrl  = allJobs[i][8];
+      const jobUrl = allJobs[i][8];
       if (jobUrl) {
-        urlCell.setFormula(`=HYPERLINK("${jobUrl}","Voir l'offre")`);
+        sheet.getRange(i + 2, 9).setFormula('=HYPERLINK("' + jobUrl + '","Voir")');
       }
-    }
-
-    // Couleurs alternées
-    for (let i = 0; i < allJobs.length; i++) {
-      const bg = i % 2 === 0 ? '#F8F9FA' : '#FFFFFF';
-      sheet.getRange(i + 2, 1, 1, HEADERS.length).setBackground(bg);
+      sheet.getRange(i + 2, 1, 1, HEADERS.length)
+        .setBackground(i % 2 === 0 ? '#F8F9FA' : '#FFFFFF');
     }
   }
 
   // Filtre + redimensionnement
-  sheet.getRange(1, 1, sheet.getLastRow(), HEADERS.length).createFilter();
+  sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 1), HEADERS.length).createFilter();
   for (let c = 1; c <= HEADERS.length; c++) sheet.autoResizeColumn(c);
-  sheet.setColumnWidth(10, 400); // Description plus large
+  sheet.setColumnWidth(10, 420);
 
-  SpreadsheetApp.getActive().toast(`✅ Terminé ! ${allJobs.length} offres trouvées.`, 'Recherche emploi', 10);
+  // Cellule "Dernière mise à jour"
+  const infoCell = sheet.getRange(sheet.getLastRow() + 2, 1);
+  infoCell.setValue('Dernière recherche : ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm'));
+  infoCell.setFontStyle('italic');
+  infoCell.setFontColor('#888888');
+
+  SpreadsheetApp.getActive().toast('Terminé ! ' + allJobs.length + ' offres trouvées.', 'Recherche emploi', 10);
   SpreadsheetApp.getUi().alert(
-    `✅ Recherche terminée !\n\n` +
-    `📊 ${allJobs.length} offres trouvées\n` +
-    `🗺️ Zones : Brest → Bordeaux (${DEPARTEMENTS.length} départements)\n` +
-    `🔍 ${MOTS_CLES.length} critères de recherche utilisés`
+    'Recherche terminée !\n\n' +
+    allJobs.length + ' offres trouvées\n' +
+    DEPARTEMENTS.length + ' départements couverts (Brest → Bordeaux)\n' +
+    MOTS_CLES.length + ' critères de recherche utilisés\n\n' +
+    'Conseil : activez les filtres sur la colonne "Contrat" pour ne garder que les CDI.'
   );
 }
 
 // ═══════════════════════════════════════════════
-//  MENU PERSONNALISÉ (optionnel)
+//  DÉCLENCHEUR HEBDOMADAIRE (optionnel)
+// ═══════════════════════════════════════════════
+function setupWeeklyTrigger() {
+  // Supprime les anciens déclencheurs searchJobs pour éviter les doublons
+  ScriptApp.getProjectTriggers()
+    .filter(function(t) { return t.getHandlerFunction() === 'searchJobs'; })
+    .forEach(function(t) { ScriptApp.deleteTrigger(t); });
+
+  ScriptApp.newTrigger('searchJobs')
+    .timeBased()
+    .onWeekDay(ScriptApp.WeekDay.MONDAY)
+    .atHour(8)
+    .create();
+
+  SpreadsheetApp.getUi().alert('Déclencheur créé : la recherche se lancera automatiquement chaque lundi à 8h.');
+}
+
+// ═══════════════════════════════════════════════
+//  MENU PERSONNALISÉ
 // ═══════════════════════════════════════════════
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu('🔍 Recherche Emploi')
-    .addItem('Lancer la recherche', 'searchJobs')
+    .createMenu('Recherche Emploi')
+    .addItem('Lancer la recherche maintenant', 'searchJobs')
+    .addSeparator()
+    .addItem('Activer la recherche automatique (lundi 8h)', 'setupWeeklyTrigger')
     .addToUi();
 }
