@@ -7,8 +7,9 @@
 
 | Fichier | Description |
 |---|---|
-| `google_apps_script.js` | Script automatique Google Sheets (recommandé) |
-| `offres_trouvees_manuellement.csv` | Offres collectées manuellement |
+| `google_apps_script.js` | Script automatique Google Sheets (recommandé — sans installation) |
+| `recherche_emploi.py` | Script Python alternatif (plus puissant, requiert Python 3.9+) |
+| `offres_trouvees_manuellement.csv` | 20 offres collectées manuellement — importable immédiatement |
 
 ---
 
@@ -50,9 +51,41 @@ Le sheet se remplira automatiquement avec :
 
 ---
 
-## Option 2 — Importation CSV immédiate
+## Option 2 — Script Python (ligne de commande)
 
-Le fichier `offres_trouvees_manuellement.csv` contient les offres trouvées lors de la recherche initiale.
+> Plus puissant, tourne en local. Idéal si vous préférez éviter Apps Script.
+
+```bash
+# Installation
+pip install requests gspread google-auth
+
+# Export CSV uniquement (sans Google Sheets)
+python recherche_emploi.py --csv-only
+
+# Avec Google Sheets (nécessite credentials.json service account)
+python recherche_emploi.py --sheet "Mon Sheet de Recherche"
+
+# Avec Google Sheets ET export CSV local
+python recherche_emploi.py --sheet "Mon Sheet" --csv
+
+# Credentials via variables d'environnement
+export FT_CLIENT_ID=xxx
+export FT_CLIENT_SECRET=yyy
+python recherche_emploi.py --csv-only
+```
+
+**Setup Google Sheets pour Python :**
+1. [console.cloud.google.com](https://console.cloud.google.com) → Nouveau projet
+2. APIs & Services → Activer **Google Sheets API** + **Google Drive API**
+3. Identifiants → Compte de service → Créer une clé **JSON**
+4. Sauvegarder sous `credentials.json` (même dossier que le script)
+5. Partager votre Google Sheet avec l'email du compte de service (vu dans le JSON)
+
+---
+
+## Option 3 — Importation CSV immédiate
+
+Le fichier `offres_trouvees_manuellement.csv` contient 20 offres/sources trouvées lors de la recherche initiale.
 
 1. Ouvrir Google Sheets
 2. **Fichier** → **Importer** → `offres_trouvees_manuellement.csv`

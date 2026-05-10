@@ -51,9 +51,16 @@ const MOTS_CLES = [
   'directeur multi-sites restauration',
   'directeur exploitation restauration',
   'directeur régional restauration',
-  'directeur d\'exploitation hôtellerie',
+  "directeur d'exploitation hôtellerie",
   'responsable opérations restauration',
+  'directeur restauration collective',
+  'directeur réseau restauration',
 ];
+
+// Codes ROME complémentaires (catégories métier France Travail)
+// G1401 = Restauration collective | G1403 = Restauration rapide
+// G1404 = Management restaurant   | G1405 = Hôtel-restaurant
+const CODES_ROME = ['G1401', 'G1403', 'G1404', 'G1405'];
 
 // ═══════════════════════════════════════════════
 //  FONCTIONS PRINCIPALES
@@ -80,10 +87,12 @@ function getToken() {
   return data.access_token;
 }
 
-function searchForDept(token, dept, motsCles) {
-  const url =
-    `https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search` +
-    `?departement=${dept}&motsCles=${encodeURIComponent(motsCles)}&range=0-149`;
+function searchForDept(token, dept, params) {
+  const base = 'https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search';
+  const qs   = Object.entries(params)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('&');
+  const url  = `${base}?departement=${dept}&range=0-149&${qs}`;
 
   const response = UrlFetchApp.fetch(url, {
     method:  'get',
@@ -91,7 +100,8 @@ function searchForDept(token, dept, motsCles) {
     muteHttpExceptions: true,
   });
 
-  if (response.getResponseCode() === 200) {
+  const code = response.getResponseCode();
+  if (code === 200 || code === 206) {
     return JSON.parse(response.getContentText()).resultats || [];
   }
   return [];
@@ -109,6 +119,7 @@ function searchJobs() {
     '📌 Titre du poste', '🏢 Entreprise', '📍 Ville', '🗺️ Région',
     '📄 Contrat', '💶 Salaire Min', '💶 Salaire Max',
     '📅 Publié le', '🔗 URL Offre', '📝 Description (extrait)',
+    '📊 Statut candidature',
   ];
 
   const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
@@ -133,11 +144,12 @@ function searchJobs() {
   const seenIds  = new Set();
   let   rowIndex = 2;
 
-  SpreadsheetApp.getActive().toast('🔍 Recherche en cours... patience', 'Recherche emploi', -1);
+  SpreadsheetApp.getActiveSpreadsheet().toast('🔍 Recherche en cours... patience', 'Recherche emploi', -1);
 
+  // Recherche par mots-clés
   for (const dept of DEPARTEMENTS) {
     for (const terme of MOTS_CLES) {
-      const jobs = searchForDept(token, dept.code, terme);
+      const jobs = searchForDept(token, dept.code, { motsCles: terme });
       for (const job of jobs) {
         if (seenIds.has(job.id)) continue;
         seenIds.add(job.id);
@@ -148,7 +160,7 @@ function searchJobs() {
         const origine   = job.origineOffre      || {};
         const region    = dept.nom;
         const url       = origine.urlOrigine ||
-          `https://candidat.francetravail.fr/offres/recherche/detail/${job.id}`;
+          `https://candidat.francetravail.fr/offres/emploi/detail/${job.id}`;
         const description = (job.description || '').replace(/\n/g, ' ').substring(0, 300);
 
         const row = [
@@ -162,6 +174,7 @@ function searchJobs() {
           (job.dateCreation || '').substring(0, 10),
           url,
           description + (description.length >= 300 ? '...' : ''),
+          '',  // Statut candidature (à remplir manuellement)
         ];
 
         allJobs.push(row);
@@ -170,13 +183,47 @@ function searchJobs() {
     }
   }
 
+  // Recherche complémentaire par codes ROME (plus exhaustive)
+  for (const dept of DEPARTEMENTS) {
+    for (const rome of CODES_ROME) {
+      const jobs = searchForDept(token, dept.code, { codeROME: rome });
+      for (const job of jobs) {
+        if (seenIds.has(job.id)) continue;
+        seenIds.add(job.id);
+
+        const lieu       = job.lieuTravail  || {};
+        const entreprise = job.entreprise   || {};
+        const salaire    = job.salaire      || {};
+        const origine    = job.origineOffre || {};
+        const url        = origine.urlOrigine ||
+          `https://candidat.francetravail.fr/offres/emploi/detail/${job.id}`;
+        const description = (job.description || '').replace(/\n/g, ' ').substring(0, 300);
+
+        allJobs.push([
+          job.intitule                         || '',
+          entreprise.nom                       || 'Non communiqué',
+          lieu.libelle                         || '',
+          dept.nom,
+          job.typeContratLibelle               || job.typeContrat || '',
+          salaire.de                           || '',
+          salaire.jusqua                       || '',
+          (job.dateCreation || '').substring(0, 10),
+          url,
+          description + (description.length >= 300 ? '...' : ''),
+          '',
+        ]);
+      }
+      Utilities.sleep(150);
+    }
+  }
+
   if (allJobs.length > 0) {
     sheet.getRange(2, 1, allJobs.length, HEADERS.length).setValues(allJobs);
 
-    // Lien cliquable sur la colonne URL
+    // Lien cliquable sur la colonne URL (échappement des guillemets dans l'URL)
     for (let i = 0; i < allJobs.length; i++) {
       const urlCell = sheet.getRange(i + 2, 9);
-      const jobUrl  = allJobs[i][8];
+      const jobUrl  = (allJobs[i][8] || '').replace(/"/g, '%22');
       if (jobUrl) {
         urlCell.setFormula(`=HYPERLINK("${jobUrl}","Voir l'offre")`);
       }
@@ -190,16 +237,29 @@ function searchJobs() {
   }
 
   // Filtre + redimensionnement
-  sheet.getRange(1, 1, sheet.getLastRow(), HEADERS.length).createFilter();
+  if (sheet.getLastRow() > 1) {
+    sheet.getRange(1, 1, sheet.getLastRow(), HEADERS.length).createFilter();
+  }
   for (let c = 1; c <= HEADERS.length; c++) sheet.autoResizeColumn(c);
-  sheet.setColumnWidth(10, 400); // Description plus large
+  sheet.setColumnWidth(10, 420); // Description plus large
+  sheet.setColumnWidth(11, 180); // Statut candidature
 
-  SpreadsheetApp.getActive().toast(`✅ Terminé ! ${allJobs.length} offres trouvées.`, 'Recherche emploi', 10);
+  // Validation dropdown pour "Statut candidature"
+  if (allJobs.length > 0) {
+    const statusRange = sheet.getRange(2, 11, allJobs.length, 1);
+    const rule = SpreadsheetApp.newDataValidation()
+      .requireValueInList(['À postuler', 'Postulé', 'Entretien planifié', 'Refusé', 'Offre reçue'], true)
+      .build();
+    statusRange.setDataValidation(rule);
+  }
+
+  SpreadsheetApp.getActiveSpreadsheet().toast(`✅ Terminé ! ${allJobs.length} offres trouvées.`, 'Recherche emploi', 10);
   SpreadsheetApp.getUi().alert(
     `✅ Recherche terminée !\n\n` +
     `📊 ${allJobs.length} offres trouvées\n` +
     `🗺️ Zones : Brest → Bordeaux (${DEPARTEMENTS.length} départements)\n` +
-    `🔍 ${MOTS_CLES.length} critères de recherche utilisés`
+    `🔍 ${MOTS_CLES.length} mots-clés + ${CODES_ROME.length} codes ROME\n\n` +
+    `💡 Utilisez la colonne "Statut candidature" (dropdown) pour suivre vos candidatures.`
   );
 }
 
