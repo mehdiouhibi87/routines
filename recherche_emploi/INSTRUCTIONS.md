@@ -8,7 +8,9 @@
 | Fichier | Description |
 |---|---|
 | `google_apps_script.js` | Script automatique Google Sheets (recommandé) |
-| `offres_trouvees_manuellement.csv` | Offres collectées manuellement |
+| `offres_trouvees_manuellement.csv` | Offres collectées lors de la 1ère session |
+| `offres_directeur_operations.csv` | **NOUVEAU** — 14 offres détaillées collectées le 12/05/2026 |
+| `plateformes_a_surveiller.csv` | **NOUVEAU** — 26 plateformes avec URLs préconfigurées + fréquence de veille |
 
 ---
 
@@ -52,10 +54,29 @@ Le sheet se remplira automatiquement avec :
 
 ## Option 2 — Importation CSV immédiate
 
+### Offres détaillées — SESSION DU 12/05/2026 (recommandé)
+
+Le fichier `offres_directeur_operations.csv` contient **14 offres récentes** avec colonnes détaillées :
+titre, entreprise, ville, département, région, contrat, salaire, secteur, description, date, URL, statut.
+
+1. Ouvrir Google Sheets
+2. **Fichier** → **Importer** → `offres_directeur_operations.csv`
+3. Séparateur : virgule
+
+### Offres initiales (1ère session)
+
 Le fichier `offres_trouvees_manuellement.csv` contient les offres trouvées lors de la recherche initiale.
 
 1. Ouvrir Google Sheets
 2. **Fichier** → **Importer** → `offres_trouvees_manuellement.csv`
+3. Séparateur : virgule
+
+### Plateformes de veille (26 sources)
+
+Le fichier `plateformes_a_surveiller.csv` liste **26 plateformes** avec URLs préconfigurées, fréquence et mots-clés.
+
+1. Ouvrir Google Sheets → créer un nouvel onglet
+2. **Fichier** → **Importer** → `plateformes_a_surveiller.csv`
 3. Séparateur : virgule
 
 ---
