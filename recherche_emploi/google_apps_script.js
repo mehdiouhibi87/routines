@@ -51,8 +51,12 @@ const MOTS_CLES = [
   'directeur multi-sites restauration',
   'directeur exploitation restauration',
   'directeur régional restauration',
-  'directeur d\'exploitation hôtellerie',
+  'directeur exploitation hôtellerie',
   'responsable opérations restauration',
+  'directeur réseau restauration',
+  'directeur de secteur restauration',
+  'superviseur multi-sites restauration',
+  'directeur opérations hôtellerie',
 ];
 
 // ═══════════════════════════════════════════════
@@ -204,11 +208,82 @@ function searchJobs() {
 }
 
 // ═══════════════════════════════════════════════
+//  OFFRES MANUELLES (trouvées lors du scraping initial)
+// ═══════════════════════════════════════════════
+
+const OFFRES_MANUELLES = [
+  ['Directeur Régional (Jules & John)', 'CRESCENDO RESTAURATION', 'Bordeaux (33)', 'Nouvelle-Aquitaine', 'CDI', 'Non communiqué', 'https://www.bordeaux-emplois.com/emplois/78719614.html', 'Gestion ~10 restaurants enseigne Jules & John. Manager directeurs de restaurant. Exp restauration chaîne souhaitée.'],
+  ['Directeur des Opérations Restauration (H/F)', 'Groupe franchisé +35 000 restaurants (confidentiel)', 'Le Mans / Région Ouest', 'Pays de la Loire', 'CDI', 'Non communiqué', 'https://talentup.com/Offre-Emploi/Vm8586D/directeur-des-operations-restauration-h-f.html', 'Supervision 3-4 restaurants. Via Vidal Associates.'],
+  ['Directeur de Restaurant (H/F)', 'POPEYES', 'Nantes (44)', 'Pays de la Loire', 'CDI', 'Non communiqué', 'https://www.hellowork.com/fr-fr/emplois/75929129.html', '2-3 ans exp restauration rapide requis. Évolution nationale possible.'],
+  ['Directeur de Restaurant (H/F)', 'POKAWA', 'Nantes (44)', 'Pays de la Loire', 'CDI', '2 085 € brut/mois + primes', 'https://www.nantes-emplois.com/emplois/66694067.html', 'Avantages : mutuelle Alan, Gymlib, Swile CE, accès salaire à la demande.'],
+  ['Directeur Régional (H/F)', 'POKAWA', 'Ouest France (à confirmer)', 'Pays de la Loire / Bretagne', 'CDI', 'Non communiqué', 'https://careers.flatchr.io/vacancy/vq1xlpraowa96zem-directeur-regional-cdi/', 'Chaîne food en forte croissance. Confirmer localisation.'],
+  ['Directeur de Restaurant (H/F)', 'BREIZH CAFÉ', 'France (multiples sites)', 'Bretagne', 'CDI', 'Non communiqué', 'https://nousrejoindre.breizhcafe.com/jobs/7151229-directeur-de-restaurant-h-f-cdi', '25 restaurants, 250 collab. 50% transport pris en charge.'],
+  ['Directeur Adjoint de Restaurant (H/F)', 'BREIZH CAFÉ', 'France (multiples sites)', 'Bretagne', 'CDI', 'Non communiqué', 'https://nousrejoindre.breizhcafe.com/jobs/7507027-directeur-adjoint-de-restaurant-h-f-cdi', 'Tremplin vers directeur. Forte culture terroir breton.'],
+  ['Directeur de Restaurant — groupe familial 10 restaurants', 'Cabinet SOLVÉ (client confidentiel)', 'Rennes (35)', 'Bretagne', 'CDI', 'Non communiqué', 'https://candidat.francetravail.fr/offres/emploi/directeur-de-restaurant/s24m10', 'Groupe familial indépendant 10 restaurants dans la région.'],
+  ['Directeur restauration rapide', 'LOBSTER RECRUTEMENT (client confidentiel)', 'Loire-Atlantique (Nantes/St-Nazaire/La Baule/Pornic)', 'Pays de la Loire', 'CDI', 'Non communiqué', 'https://www.lobster-recrutement.com/cabinet/nantes', 'Cabinet CHR spécialisé. Concept restauration rapide qualité.'],
+  ["Directeur d'Exploitation Restaurant Étoilé & Multi-Activités", 'Non communiqué', 'Bretagne', 'Bretagne', 'CDI', 'Non communiqué', 'https://www.macarons-recrutement.com/directeur-dexploitation-restaurant-etoile-expansion-multi-activites-en-bretagne/', 'Poste direction + développement multi-activités. Cabinet Macarons.'],
+  ['Directeur de Restaurant (H/F)', 'DEL ARTE (Groupe Le Duff)', 'Bretagne & Pays de la Loire', 'Bretagne / Pays de la Loire', 'CDI', 'Non communiqué', 'https://www.jobijoba.com/fr/emploi/Directeur+de+restaurant_Del+Arte', 'Chaîne italienne +200 restaurants France (Groupe Le Duff).'],
+  ['Directeur de Restaurant (H/F)', 'FLUNCH', 'Gironde & Morbihan', 'Nouvelle-Aquitaine / Bretagne', 'CDI', 'Non communiqué', 'https://www.jobijoba.com/fr/emploi/Flunch/Gironde', 'Recrutement actif Gironde et Morbihan. Enseigne en transformation.'],
+  ['Directeur des Opérations Multi-sites (H/F)', 'FERRÉ HOTELS (groupe hôtelier)', 'Ouest France', 'Bretagne / Pays de la Loire', 'CDI', 'Non communiqué', 'https://fr.indeed.com/q-directeur-la-restauration-emplois.html', '10 établissements. Rattaché DG. Pilotage performance globale.'],
+  ['Directeur Régional — recrutement cadres restauration', 'ALPHÉA CONSEIL (client confidentiel)', 'Bretagne (Saint-Brieuc / Vannes)', 'Bretagne', 'CDI', 'Non communiqué', 'https://www.alphea-conseil.fr/offres-d-emploi.html', 'Cabinet recrutement cadres Bretagne. 2 agences. Contacter directement.'],
+];
+
+function loadManualJobs() {
+  const ss    = SpreadsheetApp.getActiveSpreadsheet();
+  let   sheet = ss.getSheetByName('Offres Manuelles');
+  if (!sheet) sheet = ss.insertSheet('Offres Manuelles');
+  sheet.clearContents();
+  sheet.clearFormats();
+
+  const HEADERS = [
+    '📌 Titre du poste', '🏢 Entreprise', '📍 Ville / Zone', '🗺️ Région',
+    '📄 Contrat', '💶 Salaire', '🔗 URL Offre', '📝 Notes',
+    '✅ Statut',
+  ];
+
+  const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
+  headerRange.setValues([HEADERS]);
+  headerRange.setFontWeight('bold');
+  headerRange.setBackground('#0F9D58');
+  headerRange.setFontColor('#FFFFFF');
+  headerRange.setFontSize(11);
+  sheet.setFrozenRows(1);
+
+  for (let i = 0; i < OFFRES_MANUELLES.length; i++) {
+    const row   = [...OFFRES_MANUELLES[i], 'À postuler'];
+    const range = sheet.getRange(i + 2, 1, 1, HEADERS.length);
+    range.setValues([row]);
+
+    const urlCell = sheet.getRange(i + 2, 7);
+    const jobUrl  = OFFRES_MANUELLES[i][6];
+    if (jobUrl) urlCell.setFormula(`=HYPERLINK("${jobUrl}","Voir l'offre")`);
+
+    const bg = i % 2 === 0 ? '#E8F5E9' : '#FFFFFF';
+    range.setBackground(bg);
+  }
+
+  sheet.getRange(1, 1, sheet.getLastRow(), HEADERS.length).createFilter();
+  for (let c = 1; c <= HEADERS.length; c++) sheet.autoResizeColumn(c);
+  sheet.setColumnWidth(8, 350);
+
+  // Validation dropdown Statut
+  const statutRange = sheet.getRange(2, 9, OFFRES_MANUELLES.length, 1);
+  const rule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(['À postuler', 'Candidature envoyée', 'Entretien planifié', 'Refusé', 'Offre reçue'], true)
+    .build();
+  statutRange.setDataValidation(rule);
+
+  SpreadsheetApp.getActive().toast(`✅ ${OFFRES_MANUELLES.length} offres manuelles chargées !`, 'Offres manuelles', 8);
+}
+
+// ═══════════════════════════════════════════════
 //  MENU PERSONNALISÉ (optionnel)
 // ═══════════════════════════════════════════════
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('🔍 Recherche Emploi')
-    .addItem('Lancer la recherche', 'searchJobs')
+    .addItem('🤖 Recherche automatique (France Travail)', 'searchJobs')
+    .addSeparator()
+    .addItem('📋 Charger offres trouvées manuellement', 'loadManualJobs')
     .addToUi();
 }
