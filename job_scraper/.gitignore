@@ -1,0 +1,18 @@
+# Credentials et données sensibles — NE JAMAIS committer !
+config.env
+gs_credentials.json
+*.json
+!config.env.example
+
+# Fichiers de sortie
+offres_directeur_operations_*.csv
+scraper.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+.env
