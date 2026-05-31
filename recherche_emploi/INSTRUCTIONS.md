@@ -1,5 +1,6 @@
 # Recherche Emploi — Directeur des Opérations / Multi-sites
 ## Zone : Brest → Bordeaux | Secteur : Restauration & transposable
+## Dernière mise à jour : 31 mai 2026
 
 ---
 
@@ -52,8 +53,12 @@ Le sheet se remplira automatiquement avec :
 
 ## Option 2 — Importation CSV immédiate
 
-Le fichier `offres_trouvees_manuellement.csv` contient les offres trouvées lors de la recherche initiale.
+Le fichier `offres_trouvees_manuellement.csv` contient **11 offres** collectées lors de la recherche initiale (mai 2026), dont :
+- 🏆 **Crescendo Restauration** — Directeur Régional CDI Bordeaux (Jules & John, ~10 restaus)
+- 🍗 **Popeyes France** — Directeur de Restaurant CDI Nantes (ref: DDR/44N)
+- 🔍 **Vidal Associates** — Directeur des Opérations CDI Le Mans (franchise groupe mondial)
 
+**Pour importer dans Google Sheets :**
 1. Ouvrir Google Sheets
 2. **Fichier** → **Importer** → `offres_trouvees_manuellement.csv`
 3. Séparateur : virgule
