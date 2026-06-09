@@ -1,6 +1,8 @@
 # Recherche Emploi — Directeur des Opérations / Multi-sites
 ## Zone : Brest → Bordeaux | Secteur : Restauration & transposable
 
+> **Mise à jour :** Juin 2026 — 23 offres/pistes identifiées
+
 ---
 
 ## Fichiers disponibles
@@ -8,13 +10,14 @@
 | Fichier | Description |
 |---|---|
 | `google_apps_script.js` | Script automatique Google Sheets (recommandé) |
-| `offres_trouvees_manuellement.csv` | Offres collectées manuellement |
+| `offres_trouvees_manuellement.csv` | 23 offres/pistes collectées — prêt à importer |
 
 ---
 
-## Option 1 — Script automatique (Google Apps Script)
+## Option 1 — Script automatique (Google Apps Script) ⭐ RECOMMANDÉ
 
-> Recherche automatique sur **France Travail** (ex Pôle Emploi) dans **18 départements**.
+> Interroge l'**API France Travail** en temps réel sur **18 départements** et **12 critères de recherche**.
+> Résultat : Google Sheet mis à jour automatiquement avec filtre, liens cliquables, couleurs alternées.
 
 ### Étape 1 — Obtenir les identifiants API France Travail (5 min, gratuit)
 
@@ -50,40 +53,66 @@ Le sheet se remplira automatiquement avec :
 
 ---
 
-## Option 2 — Importation CSV immédiate
+## Option 2 — Importation CSV immédiate (2 clics)
 
-Le fichier `offres_trouvees_manuellement.csv` contient les offres trouvées lors de la recherche initiale.
+Le fichier `offres_trouvees_manuellement.csv` contient **23 offres/pistes** triées et prêtes à l'emploi.
 
-1. Ouvrir Google Sheets
-2. **Fichier** → **Importer** → `offres_trouvees_manuellement.csv`
-3. Séparateur : virgule
+1. Ouvrir Google Sheets → **Nouveau fichier**
+2. **Fichier** → **Importer** → onglet **Importer** → glisser le fichier CSV
+3. Séparateur : **virgule** → Importer
+
+Le sheet contient une colonne **"Statut candidature"** vierge pour suivre vos démarches.
 
 ---
 
-## Plateformes à surveiller manuellement
+## Offres prioritaires identifiées (à postuler en premier)
 
-Ces sites n'ont pas pu être scrapés automatiquement (protection anti-bot) mais sont très actifs :
+| Entreprise | Poste | Zone | Pourquoi |
+|---|---|---|---|
+| **CRESCENDO RESTAURATION** | Directeur Régional (Jules & John) | Bordeaux | Multi-sites dizaine restaurants, profil exact |
+| **COMPASS GROUP** | Chef de Secteur | Pays de la Loire | Restauration collective, multi-unités |
+| **SODEXO** | Directeur d'Exploitation | Bordeaux / Bretagne | Grand groupe, mobilité, évolution |
+| **DEL ARTE** | Directeur de Restaurant | Bretagne (35) | 81 offres actives, fort besoin |
+| **RESTORIA** | Directeur Restaurant | Nantes | Grand Ouest, démarrage juillet 2026 |
+| **BGE Pays de la Loire** | Directeur des Opérations | Pays de la Loire | Poste transversal, fort développement |
 
-| Plateforme | Lien direct | Nb offres estimé |
+---
+
+## Cabinets de recrutement à contacter directement (missions confidentielles)
+
+| Cabinet | Spécialité | Contact |
+|---|---|---|
+| **Michael Page** | Cadres CHR France | [michaelpage.fr/recrutement/hotellerie-restauration-tourisme](https://www.michaelpage.fr/recrutement/hotellerie-restauration-tourisme) |
+| **Lobster Recrutement** | N°1 hôtellerie-restauration | [recrutement-hotellerie.com](https://www.recrutement-hotellerie.com/) |
+| **Macarons Recrutement** | CHR Bretagne | [macarons-recrutement.com](https://www.macarons-recrutement.com) |
+
+---
+
+## Plateformes à surveiller régulièrement
+
+| Plateforme | Lien direct | Volume |
 |---|---|---|
 | **LinkedIn** | [Directeur restauration Nantes](https://fr.linkedin.com/jobs/directeur-de-la-restauration-emplois-nantes) | 14–21 actives |
 | **Hellowork** | [Dir. opérations Bretagne](https://www.hellowork.com/fr-fr/emploi/metier_directeur-des-operations-region_bretagne.html) | 374 offres |
 | **Indeed Aquitaine** | [Dir. restaurant Aquitaine](https://fr.indeed.com/Aquitaine-Emplois-Directeur-De-Restaurant) | 400+ |
-| **Macarons Recrutement** | [Cabinet spécialisé CHR](https://www.macarons-recrutement.com) | Spécialisé restauration |
 | **L'Hôtellerie-Restauration** | [Postes direction](https://www.lhotellerie-restauration.fr/emplois/direction) | Spécialisé secteur |
 | **Carrière Restauration** | [carriere-restauration.com](https://carriere-restauration.com/) | Spécialisé |
 | **OuestJob** | [Dir. exploitation Brest](https://www.ouestjob.com/brest-29200-emplois-directeur-d-exploitation.html) | Régional |
-| **Bretagne Emploi Tourisme** | [bretagne-emploi-tourisme.com](https://bretagne-emploi-tourisme.com/emploi/) | Régional spécialisé |
 | **APEC** | [Dir. opérations restauration](https://www.apec.fr/candidat/recherche-emploi.html/emploi?motsCles=DIRECTEUR+DES+OPERATIONS+Activit%C3%A9+de+Restauration) | Cadres uniquement |
+| **France Travail** | [Directeur de restaurant](https://candidat.francetravail.fr/offres/emploi/directeur-de-restaurant/s24m10) | Public, temps réel |
 
 ---
 
 ## Profil transposable hors restauration
 
-Votre profil (management, multi-sites, développement) correspond aussi à :
-- Directeur régional — **retail / grande distribution**
-- Directeur des opérations — **hôtellerie / tourisme**
-- Directeur d'exploitation — **services à la personne / santé**
-- Directeur multi-sites — **coiffure / beauté / fitness**
+Votre profil (management multi-sites, développement, opérations) correspond aussi à :
 
-Ajoutez ces termes dans le script (`MOTS_CLES`) pour élargir la recherche.
+| Secteur | Titre | Où chercher |
+|---|---|---|
+| **Retail / grande distribution** | Directeur régional | Carrefour, E.Leclerc, Intermarché |
+| **Hôtellerie / tourisme** | Directeur d'exploitation multi-établissements | Accor, B&B Hotels, Brit Hôtel |
+| **Services à la personne / santé** | Directeur des opérations | Korian, Orpea, DomusVi |
+| **Coiffure / beauté / fitness** | Directeur multi-sites | Franck Provost, Basic-Fit |
+| **Distribution spécialisée** | Directeur réseau franchisés | Franchiseurs régionaux |
+
+Ajoutez ces termes dans le script (`MOTS_CLES`) pour élargir la recherche automatique.

@@ -53,6 +53,12 @@ const MOTS_CLES = [
   'directeur régional restauration',
   'directeur d\'exploitation hôtellerie',
   'responsable opérations restauration',
+  'directeur de restaurant',
+  'directeur zone restauration',
+  'chef de secteur restauration',
+  'superviseur restauration',
+  'directeur opérations hôtellerie',
+  'directeur régional hôtellerie',
 ];
 
 // ═══════════════════════════════════════════════
