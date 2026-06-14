@@ -53,6 +53,14 @@ const MOTS_CLES = [
   'directeur régional restauration',
   'directeur d\'exploitation hôtellerie',
   'responsable opérations restauration',
+  // Terminologie spécifique grands groupes
+  'directeur de secteur restauration',   // terminologie Elior
+  'directeur de zone restauration',      // terminologie Compass / Sodexo
+  'directeur régional hôtellerie',
+  'directeur multi-etablissements',
+  // Transposable hors restauration
+  'directeur opérations retail',
+  'directeur régional services',
 ];
 
 // ═══════════════════════════════════════════════
