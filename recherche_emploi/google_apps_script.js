@@ -204,11 +204,78 @@ function searchJobs() {
 }
 
 // ═══════════════════════════════════════════════
-//  MENU PERSONNALISÉ (optionnel)
+//  OFFRES PRÉ-COLLECTÉES (sans API requise)
+// ═══════════════════════════════════════════════
+
+function loadManualOffers() {
+  const ss    = SpreadsheetApp.getActiveSpreadsheet();
+  let   sheet = ss.getSheetByName('Offres Pré-collectées');
+  if (!sheet) sheet = ss.insertSheet('Offres Pré-collectées');
+  sheet.clearContents();
+  sheet.clearFormats();
+
+  const HEADERS = [
+    '📌 Titre du poste', '🏢 Entreprise', '📍 Ville / Zone', '🗺️ Région',
+    '📄 Contrat', '💶 Salaire estimé', '🔗 Source', '📝 Notes',
+  ];
+
+  const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
+  headerRange.setValues([HEADERS]);
+  headerRange.setFontWeight('bold');
+  headerRange.setBackground('#34A853');
+  headerRange.setFontColor('#FFFFFF');
+  headerRange.setFontSize(11);
+  sheet.setFrozenRows(1);
+
+  const OFFRES = [
+    ["Directeur d'Exploitation Restaurant Étoilé & Multi-Activités","Non communiqué","Bretagne","Bretagne","CDI","Non communiqué","Macarons Recrutement","Poste direction + dev multi-activités — macarons-recrutement.com"],
+    ["Directeur des Opérations Restauration (H/F)","Groupe +35 000 restaurants","Le Mans / Ouest","Pays de la Loire","CDI","Non communiqué","Talentup","Supervision 3-4 restaurants + accompagnement directeurs — talentup.com"],
+    ["Directeur Régional — Jules & John","Crescendo Restauration","Bordeaux (33)","Nouvelle-Aquitaine","CDI Cadre","Non communiqué","Jobintree","~10 restaurants bistronomie. Publié juin 2026 — jobintree.com/emplois/80164573"],
+    ["Directeur de Secteur (~15 restaurants)","Restoria","Carquefou / Nantes (44)","Pays de la Loire","CDI Cadre","38 000€/an + variable + voiture","Agefiph","Restauration collective Grand Ouest. + PC + tél + repas + mutuelle"],
+    ["Directeur de Site (H/F)","Elior","Niort (79)","Nouvelle-Aquitaine","CDI","Non communiqué","Elior.fr","Publié 24/06/2026. Leader restauration collective. Postes aussi en Bretagne"],
+    ["Directeur Régional Bretagne F/H","À confirmer","Rennes (35)","Bretagne","CDI","Non communiqué","APEC","Réf 176634890W — apec.fr. Entreprise confidentielle. Hôtellerie/restauration"],
+    ["Directeur de Restaurant","Popeyes France","Nantes (44)","Pays de la Loire","CDI","25-27 000€ + bonus 10%","Hellowork","Fast food américain. Réf HW 75929129 — hellowork.com/emplois/75929129"],
+    ["Responsable de Secteur Restauration Collective","Mairie de Poitiers","Poitiers (86)","Nouvelle-Aquitaine","Fonctionnaire / CDD","Grille FPT","Emploi-territorial.fr","FPT — emploi-territorial.fr/offre/o086260427000188"],
+    ["Directeur(trice) Restauration Collective","Mairie de Bergerac","Bergerac (24)","Nouvelle-Aquitaine","Fonctionnaire Cat.A / CDI","Grille FPT","Emploi-territorial.fr","FPT catégorie A — emploi-territorial.fr/offre/o024230701136534"],
+    ["Directeur de la Restauration Collective","Commune de Saint-Médard-en-Jalles","Saint-Médard-en-Jalles (33)","Nouvelle-Aquitaine","Fonctionnaire","Grille FPT","Emploi-territorial.fr","Banlieue Bordeaux — emploi-territorial.fr/details_offre/o033240801001586"],
+    ["Directeur de Site (multi-secteurs)","Sodexo","Bretagne / Loire-Atlantique","Bretagne / Pays de la Loire","CDI","Non communiqué","Indeed / Jobijoba","Plusieurs postes actifs Ille-et-Vilaine et Loire-Atlantique 2026"],
+    ["Chef de Secteur / Responsable de Secteur","Elior","Bretagne / Poitou","Bretagne / Nouvelle-Aquitaine","CDI","Non communiqué","Indeed / APEC","Voir eliorgroup.gestmax.fr. Actif recrutement Bretagne 2026"],
+    ["Responsable de Secteur","API Restauration","Ouest France","Multiple","CDI","Non communiqué","apirecrute.com","#4 France restauration collective. 1 200 sites. Voir apirecrute.com/jobs"],
+    ["Directeur de Restaurant / District","McDonald's France","Bordeaux / Bretagne / Pays Loire","Multiple","CDI","Variable + avantages","carrieres.mcdonalds.fr","90% directeurs promus en interne. 1 540 restaurants France"],
+    ["Directeur Régional / Directeur des Opérations (28+ offres)","Divers","Nouvelle-Aquitaine","Nouvelle-Aquitaine","CDI","Non communiqué","Hellowork","hellowork.com — directeur-des-operations-region_nouvelle-aquitaine"],
+    ["Directeur des Opérations (374+ offres)","Divers","Bretagne","Bretagne","CDI","Non communiqué","Hellowork","hellowork.com — directeur-des-operations-region_bretagne"],
+    ["Directeur Multi-sites Restauration (700+ offres)","Divers","France Ouest","Multiple","CDI","Non communiqué","Indeed","indeed.fr — directeur-multi-site-restauration. Filtrer par région"],
+    ["Directeur d'Exploitation","Divers","Brest (29)","Bretagne","CDI","Non communiqué","OuestJob","ouestjob.com — spécialisé ouest France"],
+    ["Directeur Opérationnel Restauration (1 000+ offres)","Divers","France Ouest","Multiple","CDI","Non communiqué","Indeed","indeed.fr/q-directeur-op%C3%A9rationnel-restauration-emplois.html"],
+  ];
+
+  sheet.getRange(2, 1, OFFRES.length, HEADERS.length).setValues(OFFRES);
+
+  for (let i = 0; i < OFFRES.length; i++) {
+    const bg = i % 2 === 0 ? '#F6FEF9' : '#FFFFFF';
+    sheet.getRange(i + 2, 1, 1, HEADERS.length).setBackground(bg);
+  }
+
+  sheet.getRange(1, 1, sheet.getLastRow(), HEADERS.length).createFilter();
+  for (let c = 1; c <= HEADERS.length; c++) sheet.autoResizeColumn(c);
+  sheet.setColumnWidth(8, 380);
+
+  SpreadsheetApp.getUi().alert(
+    `✅ ${OFFRES.length} offres pré-collectées chargées !\n\n` +
+    `Ces offres proviennent d'une recherche manuelle (juin 2026)\n` +
+    `sur Indeed, Hellowork, APEC, Agefiph, Elior, Restoria, etc.\n\n` +
+    `Lancez aussi "Recherche API France Travail" pour les offres en temps réel.`
+  );
+}
+
+// ═══════════════════════════════════════════════
+//  MENU PERSONNALISÉ
 // ═══════════════════════════════════════════════
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('🔍 Recherche Emploi')
-    .addItem('Lancer la recherche', 'searchJobs')
+    .addItem('🚀 Recherche API France Travail (temps réel)', 'searchJobs')
+    .addSeparator()
+    .addItem('📋 Charger les offres pré-collectées (sans API)', 'loadManualOffers')
     .addToUi();
 }
