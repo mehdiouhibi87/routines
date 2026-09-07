@@ -11,6 +11,9 @@
  *    → Créer une application → copier CLIENT_ID et CLIENT_SECRET ci-dessous
  * 5. Cliquer sur ▶ Exécuter > searchJobs
  * 6. Autoriser les permissions requises
+ *
+ * Dernière mise à jour : 07/09/2026
+ * 9 mots-clés | 18 départements (Brest → Bordeaux)
  */
 
 // ═══════════════════════════════════════════════
@@ -53,6 +56,9 @@ const MOTS_CLES = [
   'directeur régional restauration',
   'directeur d\'exploitation hôtellerie',
   'responsable opérations restauration',
+  'directeur réseau franchise restauration',
+  'responsable secteur multi-sites restauration',
+  'directeur des opérations hôtellerie',
 ];
 
 // ═══════════════════════════════════════════════
