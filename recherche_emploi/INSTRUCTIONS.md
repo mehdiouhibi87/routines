@@ -7,8 +7,11 @@
 
 | Fichier | Description |
 |---|---|
-| `google_apps_script.js` | Script automatique Google Sheets (recommandé) |
-| `offres_trouvees_manuellement.csv` | Offres collectées manuellement |
+| `google_apps_script.js` | Script automatique Google Sheets (recommandé — flux continu via API France Travail) |
+| `offres_trouvees_manuellement.csv` | Première salve d'offres collectées |
+| `offres_2026-09-08.csv` | **Refresh du 8 sept. 2026** — 30 offres/pistes concrètes (Brest → Bordeaux) |
+
+> ⚠️ Note technique : la routine planifiée ne peut **pas écrire directement dans Google Sheets** (aucun connecteur OAuth Google Sheets côté serveur). Elle fournit des CSV horodatés à importer + le script Apps Script pour l'automatisation côté ton compte Google.
 
 ---
 
@@ -50,13 +53,24 @@ Le sheet se remplira automatiquement avec :
 
 ---
 
-## Option 2 — Importation CSV immédiate
+## Option 2 — Importation CSV immédiate (rapide, sans compte API)
 
-Le fichier `offres_trouvees_manuellement.csv` contient les offres trouvées lors de la recherche initiale.
+Deux fichiers CSV sont prêts à importer :
+- `offres_2026-09-08.csv` — refresh du 8 sept. 2026 (30 offres/pistes concrètes)
+- `offres_trouvees_manuellement.csv` — recherche initiale
 
 1. Ouvrir Google Sheets
-2. **Fichier** → **Importer** → `offres_trouvees_manuellement.csv`
+2. **Fichier** → **Importer** → sélectionner le CSV
 3. Séparateur : virgule
+4. Emplacement : **Créer une nouvelle feuille** (pour garder les 2 CSV côte à côte)
+
+### Top offres du refresh 2026-09-08 à examiner en priorité
+- **Sodexo — Directeur d'Exploitation Multisites Brest** (Réf 2026-52669, publiée 04/09/2026)
+- **Crescendo Restauration — Directeur régional Jules & John Bordeaux** (10 restos)
+- **Elior — Directeur du développement Nouvelle-Aquitaine** (~75 k€ + primes)
+- **Rosmadec — Directeur d'Exploitation Restaurant Étoilé + Expansion multi-activités Pont-Aven**
+- **Le Village Gourmand — Directeur des Opérations 3 restaurants Nantes** (~60 collab.)
+- **Workyn — Directeur de restaurant Brest** (3 200 – 3 400 € fixe + primes)
 
 ---
 
