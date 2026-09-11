@@ -47,12 +47,20 @@ const DEPARTEMENTS = [
 //  MOTS-CLÉS DE RECHERCHE
 // ═══════════════════════════════════════════════
 const MOTS_CLES = [
+  // Restauration (cœur de cible)
   'directeur opérations restauration',
   'directeur multi-sites restauration',
   'directeur exploitation restauration',
   'directeur régional restauration',
   'directeur d\'exploitation hôtellerie',
   'responsable opérations restauration',
+  'directeur restauration collective',
+  // Secteurs transposables (management, multi-sites)
+  'directeur régional retail',
+  'directeur multi-sites services',
+  'directeur exploitation multi-sites',
+  'directeur régional services à la personne',
+  'directeur opérations réseau',
 ];
 
 // ═══════════════════════════════════════════════
@@ -204,11 +212,69 @@ function searchJobs() {
 }
 
 // ═══════════════════════════════════════════════
+//  IMPORT CSV — offres manuelles (GitHub)
+// ═══════════════════════════════════════════════
+// URL brute du fichier CSV sur GitHub (adapter si fork)
+const CSV_URL = 'https://raw.githubusercontent.com/mehdiouhibi87/routines/refs/heads/claude/gifted-darwin-g8ubp7/recherche_emploi/offres_trouvees_manuellement.csv';
+
+function importOffresCSV() {
+  const ss    = SpreadsheetApp.getActiveSpreadsheet();
+  let   sheet = ss.getSheetByName('Offres Manuelles');
+  if (!sheet) sheet = ss.insertSheet('Offres Manuelles');
+  sheet.clearContents();
+  sheet.clearFormats();
+
+  let csvText;
+  try {
+    csvText = UrlFetchApp.fetch(CSV_URL).getContentText('UTF-8');
+  } catch (e) {
+    SpreadsheetApp.getUi().alert('❌ Impossible de télécharger le CSV : ' + e.message);
+    return;
+  }
+
+  const rows = Utilities.parseCsv(csvText);
+  if (rows.length === 0) return;
+
+  sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+
+  // Mise en forme en-tête
+  const headerRange = sheet.getRange(1, 1, 1, rows[0].length);
+  headerRange.setFontWeight('bold');
+  headerRange.setBackground('#34A853');
+  headerRange.setFontColor('#FFFFFF');
+  headerRange.setFontSize(11);
+  sheet.setFrozenRows(1);
+
+  // Liens cliquables colonne URL (col 8)
+  for (let i = 1; i < rows.length; i++) {
+    const url = rows[i][7];
+    if (url && url.startsWith('http')) {
+      sheet.getRange(i + 1, 8).setFormula(`=HYPERLINK("${url}","Voir l'offre")`);
+    }
+  }
+
+  // Couleurs alternées
+  for (let i = 1; i < rows.length; i++) {
+    const bg = i % 2 === 1 ? '#F8F9FA' : '#FFFFFF';
+    sheet.getRange(i + 1, 1, 1, rows[0].length).setBackground(bg);
+  }
+
+  for (let c = 1; c <= rows[0].length; c++) sheet.autoResizeColumn(c);
+  sheet.getRange(1, 1, sheet.getLastRow(), rows[0].length).createFilter();
+
+  SpreadsheetApp.getActive().toast(
+    `✅ ${rows.length - 1} offres importées depuis GitHub.`,
+    'Import CSV terminé', 8
+  );
+}
+
+// ═══════════════════════════════════════════════
 //  MENU PERSONNALISÉ (optionnel)
 // ═══════════════════════════════════════════════
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('🔍 Recherche Emploi')
-    .addItem('Lancer la recherche', 'searchJobs')
+    .addItem('1 - Lancer la recherche France Travail', 'searchJobs')
+    .addItem('2 - Importer offres manuelles (CSV GitHub)', 'importOffresCSV')
     .addToUi();
 }
