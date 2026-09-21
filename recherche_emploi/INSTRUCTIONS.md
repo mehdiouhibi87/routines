@@ -1,5 +1,6 @@
 # Recherche Emploi — Directeur des Opérations / Multi-sites
 ## Zone : Brest → Bordeaux | Secteur : Restauration & transposable
+## Dernière mise à jour : 21 septembre 2026 — 26 offres référencées
 
 ---
 
